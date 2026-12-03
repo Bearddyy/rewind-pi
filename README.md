@@ -85,13 +85,14 @@ prompt and by hints added to tool results:
 - after a failed call.
 
 With `"aggressive": true`, every tool step instead ends with
-`[rewind] 48.2k context (3.4k clearable). Consider rewinding.` (one per step). The first
+`[rewind] 48.2k context (3.4k this turn). Consider rewinding.` (one per step). The first
 number is how full the context is, taken from pi, which anchors it on the last real API
 response; if pi has no count yet (just after a compaction) it is estimated from the entries
 instead, so it misses the system prompt and the tools. The bracket is a rough count of the
-work since your last message or the last rewind, which is what a rewind could take out. Each
-line is roughly 15 tokens and goes when the step is rewound. It replaces the second hint
-above; a step that gets one of the other two does not get the line as well.
+work since your last message or the last rewind, whichever was later. It is what has piled up
+this turn, not what a rewind is limited to: any older point can be rewound past, up to all of
+the context. Each line is roughly 15 tokens and goes when the step is rewound. It replaces the
+second hint above; a step that gets one of the other two does not get the line as well.
 
 The `rewind` skill holds longer guidance.
 

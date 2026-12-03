@@ -373,9 +373,9 @@ class Aggressive(Base):
         """The line gives how full the context is and the work so far, and stays short."""
         entries = [user("u1", "task")]
         self.assertEqual(self.hint(entries),
-                         "[rewind] 48.0k context (100 clearable). Consider rewinding.")
+                         "[rewind] 48.0k context (100 this turn). Consider rewinding.")
         more = entries + [step("a1", ("c1", "bash", {})), result("r1", "c1", text="x" * 8000)]
-        self.assertIn("2.1k clearable", self.hint(more))
+        self.assertIn("2.1k this turn", self.hint(more))
 
     def test_the_context_number_is_pis(self) -> None:
         """The first number is pi's count of the whole context, not our own."""
@@ -387,20 +387,21 @@ class Aggressive(Base):
         big = [user("u1", "task" + "y" * 8000)]
         for usage in (None, rewind.Usage(tokens=None), rewind.Usage(contextWindow=0)):
             line = self.hint(big, usage=usage)
-            self.assertTrue(line.startswith("[rewind] 2.0k context (100 clearable)"), f"{usage}: {line}")
+            self.assertTrue(line.startswith("[rewind] 2.0k context (100 this turn)"),
+                            f"{usage}: {line}")
 
     def test_one_line_per_step(self) -> None:
         """Only the last of parallel calls gets it, and other hints take its place."""
         entries = [user("u1", "task"), step("a9", ("p1", "bash", {}), ("p2", "bash", {}))]
         self.assertEqual(self.hint(entries, call_id="p1"), "")
-        self.assertIn("clearable", self.hint(entries, call_id="p2"))
-        self.assertNotIn("clearable", self.hint(entries, chars=40000))
+        self.assertIn("this turn", self.hint(entries, call_id="p2"))
+        self.assertNotIn("this turn", self.hint(entries, chars=40000))
         self.assertEqual(self.hint(entries, is_error=True), rewind.ERROR_HINT)
 
     def test_later_errors_get_the_line(self) -> None:
         """The error hint shows once, so the next failure gets the usual line."""
         entries = [user("u1", "task"), result("r1", "c1", text=rewind.ERROR_HINT)]
-        self.assertIn("clearable", self.hint(entries, is_error=True))
+        self.assertIn("this turn", self.hint(entries, is_error=True))
 
     def test_off_by_default_and_not_after_rewind_itself(self) -> None:
         """Small work says nothing unless asked for, and rewind results are left alone."""

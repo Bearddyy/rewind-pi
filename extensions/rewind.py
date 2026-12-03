@@ -363,8 +363,9 @@ SUCCESS_HINT = (
     "tokens. If part of it is finished and you can sum it up, rewind past it before replying."
 )
 # Added after every tool step when "aggressive" is on. Kept short: it is repeated often.
-# The first number is how full the context is, the bracket what a rewind could take out.
-NUDGE = "[rewind] {context} context ({size} clearable). Consider rewinding."
+# The first number is how full the context is, the bracket how much of it is this turn.
+# Not "clearable": a rewind is not capped at that much, it can go back further.
+NUDGE = "[rewind] {context} context ({size} this turn). Consider rewinding."
 # How hints that report a size begin, so that earlier ones can be found in the context.
 SIZE_HINT_STARTS = (LARGE_HINT.split("{size}")[0], SUCCESS_HINT.split("{size}")[0])
 
