@@ -1,0 +1,11 @@
+{
+  "user_messages": "remove",
+  "ask_timeout_seconds": 60,
+  "large_output_tokens": 4000,
+  "success_hint_tokens": 3000,
+  "aggressive": false,
+  "error_hint": true,
+  "menu_limit": 60,
+  "branch": "off",
+  "debug": false
+}

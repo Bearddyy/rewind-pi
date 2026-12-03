@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Tooling caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local pi settings and rewind debug logs.
+# .pi/rewind.json is per-machine and .pi/rewind-debug/ can contain anything the agent
+# saw, secrets included, so neither belongs in git.
+.pi/
+
+# Node: the extension needs no build step, but running it through npm leaves these behind
+node_modules/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

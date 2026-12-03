@@ -1,0 +1,14 @@
+{
+  "name": "pi-context-rewind",
+  "version": "0.1.0",
+  "description": "Lets the pi coding agent rewind its own context and replace detours with a short summary",
+  "type": "module",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./extensions/rewind.ts"],
+    "skills": ["./skills"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}
