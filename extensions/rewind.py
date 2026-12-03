@@ -195,6 +195,7 @@ class ToolResultPayload(Folders, total=False):
     isError: bool
     chars: int
     entries: list[Entry]
+    usage: Usage | None
 
 
 class Spec(TypedDict):
@@ -362,7 +363,8 @@ SUCCESS_HINT = (
     "tokens. If part of it is finished and you can sum it up, rewind past it before replying."
 )
 # Added after every tool step when "aggressive" is on. Kept short: it is repeated often.
-NUDGE = "[rewind] {size} clearable. Consider rewinding."
+# The first number is how full the context is, the bracket what a rewind could take out.
+NUDGE = "[rewind] {context} context ({size} clearable). Consider rewinding."
 # How hints that report a size begin, so that earlier ones can be found in the context.
 SIZE_HINT_STARTS = (LARGE_HINT.split("{size}")[0], SUCCESS_HINT.split("{size}")[0])
 
@@ -927,13 +929,23 @@ def previous_step(entries: list[Entry], index: int) -> list[Entry]:
     return [e for e in entries[max(start, 0):end] if visible(e)]
 
 
+def context_now(usage: Usage | None, entries: list[Entry]) -> int:
+    """How full the context is: pi's count when it has one, otherwise our own estimate.
+
+    pi has no count straight after a compaction. Ours covers the conversation only, without
+    the system prompt or the tool definitions.
+    """
+    count = (usage or {}).get("tokens")
+    return count if count else sum(tokens(entry) for entry in entries)
+
+
 def context_size(payload: TurnEndPayload, entries: list[Entry], plan: Plan) -> list[str]:
     """Context length before and after the rewind, as lines for the debug file."""
     usage = payload.get("usage") or {}
     window = usage.get("contextWindow") or 0
     before = usage.get("tokens")
     if before is None:
-        before = sum(tokens(e) for e in entries)
+        before = context_now(usage, entries)
         source = ("pi had no count, so Before is a rough estimate of the conversation only, "
                   "without the system prompt or tool definitions")
     else:
@@ -1121,7 +1133,8 @@ def tool_result(payload: ToolResultPayload) -> Hint:
     total, at_last_hint = work_since_checkpoint(entries)
     total += size  # the result being hinted is not in the context yet
     if config["aggressive"]:
-        return {"append": NUDGE.format(size=human(total))}
+        return {"append": NUDGE.format(
+            context=human(context_now(payload.get("usage"), entries)), size=human(total))}
     if total - at_last_hint >= every:
         return {"append": SUCCESS_HINT.format(size=human(total))}
     return {}

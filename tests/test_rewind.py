@@ -13,6 +13,9 @@ import rewind  # noqa: E402
 
 ToolCall = tuple[str, str, dict[str, object]]  # (call id, tool name, arguments)
 
+# A mostly full context, as pi's getContextUsage() would report one.
+FULL = rewind.Usage(tokens=48000, contextWindow=200000)
+
 
 # Small builders for context entries
 def user(i: str, text: str) -> rewind.Entry:
@@ -358,20 +361,33 @@ class Aggressive(Base):
     """The line after every tool step."""
 
     def hint(self, entries: list[rewind.Entry], chars: int = 400, is_error: bool = False,
-             call_id: str = "", tool: str = "bash") -> str:
+             call_id: str = "", tool: str = "bash",
+             usage: rewind.Usage | None = FULL) -> str:
         """The hint for a new tool result with the setting on."""
         settings = self.folder({"aggressive": True, "success_hint_tokens": 0})
         return rewind.tool_result({
             "toolName": tool, "toolCallId": call_id, "chars": chars, "entries": entries,
-            "isError": is_error, "agentDir": settings}).get("append", "")
+            "isError": is_error, "agentDir": settings, "usage": usage}).get("append", "")
 
     def test_every_step_even_small_ones(self) -> None:
-        """The line gives the size of the work so far, and stays short."""
+        """The line gives how full the context is and the work so far, and stays short."""
         entries = [user("u1", "task")]
         self.assertEqual(self.hint(entries),
-                         "[rewind] 100 clearable. Consider rewinding.")
+                         "[rewind] 48.0k context (100 clearable). Consider rewinding.")
         more = entries + [step("a1", ("c1", "bash", {})), result("r1", "c1", text="x" * 8000)]
         self.assertIn("2.1k clearable", self.hint(more))
+
+    def test_the_context_number_is_pis(self) -> None:
+        """The first number is pi's count of the whole context, not our own."""
+        line = self.hint([user("u1", "task")], usage={"tokens": 123400})
+        self.assertTrue(line.startswith("[rewind] 123.4k context ("), line)
+
+    def test_the_context_is_estimated_when_pi_has_no_count(self) -> None:
+        """With no usage from pi, the entries are counted instead."""
+        big = [user("u1", "task" + "y" * 8000)]
+        for usage in (None, rewind.Usage(tokens=None), rewind.Usage(contextWindow=0)):
+            line = self.hint(big, usage=usage)
+            self.assertTrue(line.startswith("[rewind] 2.0k context (100 clearable)"), f"{usage}: {line}")
 
     def test_one_line_per_step(self) -> None:
         """Only the last of parallel calls gets it, and other hints take its place."""

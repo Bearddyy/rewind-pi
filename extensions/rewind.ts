@@ -230,6 +230,7 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 				isError: event.isError,
 				chars: event.content.reduce((n, c) => n + (c.type === "text" ? c.text.length : 0), 0),
 				entries: plain(ctx.sessionManager.buildSessionProjection().entries),
+				usage: ctx.getContextUsage(),
 			});
 			if (!append) return;
 			return {
